@@ -5,7 +5,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Alert, EmptyState, PageLoader } from "@/components/ui/Feedback";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { ResultsTally, WinnerCallout } from "@/components/results/ResultsTally";
-import { useElectionDetail, usePublishedElections, useResults } from "@/hooks/useElections";
+import { nextPublishedElection, useElectionDetail, usePublishedElections, useResults } from "@/hooks/useElections";
 import { pluralise } from "@/utils/format";
 
 export default function Results() {
@@ -14,12 +14,9 @@ export default function Results() {
   const { rows, loading, error, reload } = useResults(id);
   const { elections: published } = usePublishedElections();
 
-  // Step on through the published tallies: the next election whose results are
-  // out. An election whose results are still sealed is not in this list, so the
-  // walk starts from the newest published one instead of dead-ending.
-  const currentIndex = published.findIndex((entry) => entry.id === id);
-  const nextElection =
-    currentIndex >= 0 ? (published[currentIndex + 1] ?? null) : (published[0] ?? null);
+  // Step on through the published tallies, cycling the whole set so the student
+  // can walk every published result and come back round to the newest one.
+  const nextElection = nextPublishedElection(published, id);
 
   const totalVotes = rows.reduce((sum, row) => sum + Number(row.vote_count), 0);
   const topCount = rows.length ? Math.max(...rows.map((row) => Number(row.vote_count))) : 0;

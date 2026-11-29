@@ -22,7 +22,7 @@ import { Alert, EmptyState, PageLoader } from "@/components/ui/Feedback";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { StatTile } from "@/components/admin/StatTile";
 import { ResultsTally, WinnerCallout } from "@/components/results/ResultsTally";
-import { useElectionDetail, usePublishedElections, useResults, useTurnout } from "@/hooks/useElections";
+import { nextPublishedElection, useElectionDetail, usePublishedElections, useResults, useTurnout } from "@/hooks/useElections";
 import { supabase } from "@/lib/supabase";
 import { downloadResultsCsv, downloadResultsXlsx } from "@/lib/spreadsheet";
 import { cn } from "@/lib/utils";
@@ -36,12 +36,9 @@ export default function AdminResults() {
   const { turnout, reload: reloadTurnout } = useTurnout(id, true);
   const { elections: published } = usePublishedElections();
 
-  // Step on through the published tallies: the next election whose results are
-  // out. An election whose results are still sealed is not in this list, so the
-  // walk starts from the newest published one instead of dead-ending.
-  const publishedIndex = published.findIndex((entry) => entry.id === id);
-  const nextPublished =
-    publishedIndex >= 0 ? (published[publishedIndex + 1] ?? null) : (published[0] ?? null);
+  // Step on through the published tallies, cycling the whole set so the officer
+  // can walk every published result and come back round to the newest one.
+  const nextPublished = nextPublishedElection(published, id);
 
   const [election, setElection] = useState<Election | null>(null);
   const [busy, setBusy] = useState(false);

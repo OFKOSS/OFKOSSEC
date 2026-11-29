@@ -337,6 +337,24 @@ export function usePublishedElections() {
   return { elections, reload: load };
 }
 
+/**
+ * The election to step on to from a published result. The walk cycles through
+ * every published tally and comes back round to the newest, so a student can
+ * visit all of them without ever leaving the results screen. When the election
+ * in view is not itself published, the walk begins at the newest one; a lone
+ * published result has nowhere to go.
+ */
+export function nextPublishedElection(
+  published: Election[],
+  currentId: string | undefined,
+): Election | null {
+  if (published.length === 0) return null;
+  const index = published.findIndex((entry) => entry.id === currentId);
+  if (index === -1) return published[0] ?? null;
+  if (published.length === 1) return null;
+  return published[(index + 1) % published.length] ?? null;
+}
+
 /** Turnout figures for an election (admin only). */
 export function useTurnout(electionId: string | undefined, enabled: boolean) {
   const [turnout, setTurnout] = useState<Turnout | null>(null);
