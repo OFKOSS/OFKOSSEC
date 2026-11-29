@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -20,8 +20,26 @@ import { describeDeadline, pluralise } from "@/utils/format";
 export default function Landing() {
   const { elections, loading } = useElections();
   const live = elections.find((election) => election.status === "active") ?? null;
+  // With nothing live the hero becomes a shop window for the published tallies
+  // instead of an empty note, so a visitor still sees what the school has run.
+  const published = elections.filter(
+    (election) => election.results_public && election.status !== "active",
+  );
+  const [resultIndex, setResultIndex] = useState(0);
   const [goingLive, setGoingLive] = useState(false);
   const navigate = useNavigate();
+
+  // Rotate the published results on their own, newest first and back round to
+  // the newest, so the placeholder keeps moving without any clicking.
+  useEffect(() => {
+    if (live || published.length < 2) return;
+    const timer = window.setInterval(() => {
+      setResultIndex((index) => (index + 1) % published.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [live, published.length]);
+
+  const featuredResult = published.length > 0 ? published[resultIndex % published.length] : null;
 
   // "See live elections" is a shortcut into the poll, not a link to the sheet:
   // it steps past the ballot already featured above so it lands on the next
@@ -158,6 +176,50 @@ export default function Landing() {
 
                     <div className="mt-6 flex items-center justify-between border-t border-outline-variant pt-4 text-primary">
                       <span className="text-[11px] font-medium uppercase tracking-[0.1em]">Open the ballot</span>
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2.4} />
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            ) : featuredResult ? (
+              <Link
+                key={featuredResult.id}
+                to={`/elections/${featuredResult.id}/results`}
+                className="group relative w-full max-w-sm animate-fade-up"
+              >
+                <div className="overflow-hidden rounded-[28px] bg-surface-container-low shadow-elev-2 transition-shadow duration-200 group-hover:shadow-elev-3">
+                  <div className="flex items-center justify-between bg-tertiary-container px-5 py-3 text-on-tertiary-container">
+                    <span className="text-[11px] font-medium uppercase tracking-[0.1em]">Latest result</span>
+                    <StatusChip
+                      status={featuredResult.status}
+                      resultsPublic
+                      className="border-on-tertiary-container/40 bg-on-tertiary-container/15 text-on-tertiary-container"
+                    />
+                  </div>
+                  <div className="p-6">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-on-surface-variant">
+                      {featuredResult.position}
+                    </p>
+                    <h2 className="mt-3 text-3xl font-normal leading-tight text-on-surface">
+                      {featuredResult.title}
+                    </h2>
+                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-on-surface-variant">
+                      {featuredResult.description}
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-medium text-on-surface-variant">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5" strokeWidth={2.2} />
+                        {pluralise(featuredResult.candidateCount, "candidate")}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarClock className="h-3.5 w-3.5" strokeWidth={2.2} />
+                        {describeDeadline(featuredResult)}
+                      </span>
+                    </div>
+
+                    <div className="mt-6 flex items-center justify-between border-t border-outline-variant pt-4 text-primary">
+                      <span className="text-[11px] font-medium uppercase tracking-[0.1em]">View results</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2.4} />
                     </div>
                   </div>
