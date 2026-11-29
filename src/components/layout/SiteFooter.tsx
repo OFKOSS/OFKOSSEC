@@ -24,7 +24,15 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-outline-variant px-4 py-4 text-center text-xs tracking-[0.12em] text-on-surface-variant sm:px-6">
-        Built for SHS student elections · ballots are secret and immutable · by @silas1h
+        Built for SHS student elections · ballots are secret and immutable · by{" "}
+        <a
+          href="https://facebook.com/Silas1h"
+          target="_blank"
+          rel="noreferrer noopener"
+          className="font-semibold text-primary underline-offset-4 transition-colors hover:underline"
+        >
+          @silas1h
+        </a>
       </div>
     </footer>
   );
