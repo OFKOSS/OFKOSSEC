@@ -77,9 +77,18 @@ export function useElections() {
     setLoading(true);
     setError(null);
 
-    const [electionsRes, candidatesRes] = await Promise.all([
+    // All three reads go out together. The receipt read does not depend on the
+    // election list, so waiting for it afterwards added a whole extra round trip
+    // to the home page's first data paint.
+    const [electionsRes, candidatesRes, receiptsRes] = await Promise.all([
       supabase.from("elections").select("*").order("created_at", { ascending: false }),
       supabase.from("candidates").select("id, election_id"),
+      // "Has this person voted" comes from the receipt table, not the ballot
+      // box: a receipt says that a voter voted without saying for whom. An
+      // officer can read every receipt, so the read stays scoped to the caller.
+      userId
+        ? supabase.from("ballot_receipts").select("election_id").eq("voter_id", userId)
+        : Promise.resolve({ data: [] as Array<{ election_id: string }>, error: null }),
     ]);
 
     if (electionsRes.error) {
@@ -93,17 +102,7 @@ export function useElections() {
       counts.set(row.election_id, (counts.get(row.election_id) ?? 0) + 1);
     }
 
-    // "Has this person voted" comes from the receipt table, not the ballot box:
-    // a receipt says that a voter voted without saying for whom. An officer can
-    // read every receipt, so the read stays scoped to the caller.
-    const voted = new Set<string>();
-    if (userId) {
-      const { data: receipts } = await supabase
-        .from("ballot_receipts")
-        .select("election_id")
-        .eq("voter_id", userId);
-      for (const row of receipts ?? []) voted.add(row.election_id as string);
-    }
+    const voted = new Set((receiptsRes.data ?? []).map((row) => row.election_id as string));
 
     setElections(
       (electionsRes.data as Election[]).map((election) => ({
