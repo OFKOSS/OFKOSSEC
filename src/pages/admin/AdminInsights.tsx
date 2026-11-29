@@ -43,10 +43,9 @@ export default function AdminInsights() {
     setLoading(true);
     setError(null);
 
-    const [electionsRes, candidatesRes, votesRes, registerRes] = await Promise.all([
+    const [electionsRes, candidatesRes, registerRes] = await Promise.all([
       supabase.from("elections").select("*").order("created_at", { ascending: false }),
       supabase.from("candidates").select("id, election_id"),
-      supabase.from("votes").select("election_id"),
       // Same register definition the turnout RPC uses: an account is not a
       // voter. Without the student_id filter a stray sign-up would be counted
       // as eligible on this screen while the results screen ignored it. Gender
@@ -65,15 +64,26 @@ export default function AdminInsights() {
       return;
     }
 
+    const elections = (electionsRes.data as Election[]) ?? [];
+
     const candidateCounts = new Map<string, number>();
     for (const row of candidatesRes.data ?? []) {
       candidateCounts.set(row.election_id, (candidateCounts.get(row.election_id) ?? 0) + 1);
     }
 
+    // Exact, server-side counts: a plain select() is capped at 1000 rows by
+    // PostgREST, which silently under-counted every tally on this screen.
     const voteCounts = new Map<string, number>();
-    for (const row of votesRes.data ?? []) {
-      voteCounts.set(row.election_id, (voteCounts.get(row.election_id) ?? 0) + 1);
-    }
+    await Promise.all(
+      elections.map(async (election) => {
+        const { count, error: countError } = await supabase
+          .from("votes")
+          .select("*", { count: "exact", head: true })
+          .eq("election_id", election.id);
+        if (countError) console.error("Could not count ballots", countError.message);
+        else voteCounts.set(election.id, count ?? 0);
+      }),
+    );
 
     const next: Register = {
       all: (registerRes.data ?? []).length,
@@ -81,7 +91,7 @@ export default function AdminInsights() {
     };
 
     setRows(
-      (electionsRes.data as Election[]).map((election) => ({
+      elections.map((election) => ({
         ...election,
         candidateCount: candidateCounts.get(election.id) ?? 0,
         voteCount: voteCounts.get(election.id) ?? 0,

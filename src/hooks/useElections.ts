@@ -309,6 +309,34 @@ export function useResults(electionId: string | undefined) {
   return { rows, loading, error, reload: load };
 }
 
+/**
+ * Elections whose results are published, newest first. Drives the "next
+ * published result" step on the results screen.
+ */
+export function usePublishedElections() {
+  const [elections, setElections] = useState<Election[]>([]);
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase
+      .from("elections")
+      .select("*")
+      .eq("results_public", true)
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("Could not load published results", error.message);
+      setElections([]);
+      return;
+    }
+    setElections((data as Election[]) ?? []);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return { elections, reload: load };
+}
+
 /** Turnout figures for an election (admin only). */
 export function useTurnout(electionId: string | undefined, enabled: boolean) {
   const [turnout, setTurnout] = useState<Turnout | null>(null);

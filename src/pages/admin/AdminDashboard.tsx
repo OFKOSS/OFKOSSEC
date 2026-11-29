@@ -52,14 +52,14 @@ export default function AdminDashboard() {
   /** Every ballot row on file — what a full reset clears, strays included. */
   const [ballotsOnFile, setBallotsOnFile] = useState(0);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (options?: { silent?: boolean }) => {
+    if (!options?.silent) setLoading(true);
     setError(null);
 
     const [electionsRes, candidatesRes, votesRes] = await Promise.all([
       supabase.from("elections").select("*").order("created_at", { ascending: false }),
       supabase.from("candidates").select("id, election_id"),
-      supabase.from("votes").select("election_id"),
+      supabase.from("votes").select("*", { count: "exact", head: true }),
     ]);
 
     if (electionsRes.error) {
@@ -68,21 +68,36 @@ export default function AdminDashboard() {
       return;
     }
 
+    const elections = (electionsRes.data as Election[]) ?? [];
+
     const candidateCounts = new Map<string, number>();
     for (const row of candidatesRes.data ?? []) {
       candidateCounts.set(row.election_id, (candidateCounts.get(row.election_id) ?? 0) + 1);
     }
 
+    // Exact, server-side counts, one per election. A plain select() is capped at
+    // 1000 rows by PostgREST, which is what froze "ballots cast" at 1000 and
+    // under-counted every per-election tally; a head count returns the real
+    // figure and transfers no rows.
     const voteCounts = new Map<string, number>();
-    for (const row of votesRes.data ?? []) {
-      voteCounts.set(row.election_id, (voteCounts.get(row.election_id) ?? 0) + 1);
-    }
+    await Promise.all(
+      elections.map(async (election) => {
+        const { count, error: countError } = await supabase
+          .from("votes")
+          .select("*", { count: "exact", head: true })
+          .eq("election_id", election.id);
+        if (countError) setError(countError.message);
+        else voteCounts.set(election.id, count ?? 0);
+      }),
+    );
+
+    if (votesRes.error) setError(votesRes.error.message);
     // Ballots whose election has been deleted belong to no listed election, but
     // a full reset still clears them, so the tally is kept separately.
-    setBallotsOnFile((votesRes.data ?? []).length);
+    setBallotsOnFile(votesRes.count ?? 0);
 
     setRows(
-      (electionsRes.data as Election[]).map((election) => ({
+      elections.map((election) => ({
         ...election,
         candidateCount: candidateCounts.get(election.id) ?? 0,
         voteCount: voteCounts.get(election.id) ?? 0,
@@ -103,6 +118,14 @@ export default function AdminDashboard() {
       ballots: rows.reduce((sum, row) => sum + row.voteCount, 0),
     };
   }, [rows]);
+
+  // While a poll is open, keep the control room live: refresh the tallies every
+  // ten seconds and skip the full-page loader so the numbers just tick up.
+  useEffect(() => {
+    if (stats.live === 0) return;
+    const timer = window.setInterval(() => void load({ silent: true }), 10_000);
+    return () => window.clearInterval(timer);
+  }, [stats.live, load]);
 
   /**
    * Every election's tally, assembled for the summary export. Turnout comes from

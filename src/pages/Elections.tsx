@@ -1,11 +1,16 @@
 import { useCallback, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Search, Vote, X } from "lucide-react";
 import { AppShell, PageHeading } from "@/components/layout/AppShell";
 import { ElectionCard } from "@/components/elections/ElectionCard";
 import { buttonClasses } from "@/components/ui/Button";
 import { Alert, EmptyState, PageLoader } from "@/components/ui/Feedback";
-import { isGenderBlocked, isHouseBlocked, useElections } from "@/hooks/useElections";
+import {
+  fetchRemainingOpenElections,
+  isGenderBlocked,
+  isHouseBlocked,
+  useElections,
+} from "@/hooks/useElections";
 import { useAuthStore, useIsAdmin } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 import type { ElectionStatus, ElectionSummary, Gender } from "@/types";
@@ -19,13 +24,13 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
 ];
 
 /**
- * A ballot the student has already cast drops off the sheet so they move on to
- * the next one — unless results are published, in which case it stays visible
- * as a way back to the tally. Officers always see everything.
+ * A cast ballot drops off the sheet only while its election is still open —
+ * there is nothing left to do there. A closed election always stays listed so
+ * its manifestos and published (or forthcoming) results remain reachable.
  */
 function hasCastBallot(election: ElectionSummary, isAdmin: boolean): boolean {
   if (isAdmin || !election.hasVoted) return false;
-  return !(election.status !== "active" && election.results_public);
+  return election.status === "active";
 }
 
 /**
@@ -53,6 +58,22 @@ export default function Elections() {
   const isAdmin = useIsAdmin();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [goingLive, setGoingLive] = useState(false);
+  const navigate = useNavigate();
+
+  // "Voting live" is a shortcut into the poll, not a filter: it takes the
+  // student straight into a live ballot they can still cast, and only falls
+  // back to the live list when there is nothing left for them to vote in.
+  const goToLive = async () => {
+    if (goingLive) return;
+    setGoingLive(true);
+    const available = await fetchRemainingOpenElections();
+    const target =
+      available[0] ?? elections.find((election) => election.status === "active") ?? null;
+    setGoingLive(false);
+    if (target) navigate(`/elections/${target.id}`);
+    else setFilter("active");
+  };
 
   // A contest is hidden from the sheet when the student has already voted in it,
   // or when it is a live ballot their gender or house may not vote in.
@@ -109,7 +130,14 @@ export default function Elections() {
               <button
                 key={option.key}
                 type="button"
-                onClick={() => setFilter(option.key)}
+                disabled={option.key === "active" && goingLive}
+                onClick={() => {
+                  if (option.key === "active") {
+                    void goToLive();
+                    return;
+                  }
+                  setFilter(option.key);
+                }}
                 className={cn(
                   "rounded-full px-4 py-2 text-[13px] font-medium transition-colors",
                   filter === option.key

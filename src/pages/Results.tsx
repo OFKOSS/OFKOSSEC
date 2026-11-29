@@ -1,17 +1,22 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, BarChart3, EyeOff, Trophy, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, EyeOff, Trophy, Users } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { buttonClasses } from "@/components/ui/Button";
 import { Alert, EmptyState, PageLoader } from "@/components/ui/Feedback";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { ResultsTally, WinnerCallout } from "@/components/results/ResultsTally";
-import { useElectionDetail, useResults } from "@/hooks/useElections";
+import { useElectionDetail, usePublishedElections, useResults } from "@/hooks/useElections";
 import { pluralise } from "@/utils/format";
 
 export default function Results() {
   const { id } = useParams<{ id: string }>();
   const { election, loading: electionLoading } = useElectionDetail(id);
   const { rows, loading, error, reload } = useResults(id);
+  const { elections: published } = usePublishedElections();
+
+  // Step on through the published tallies: the next election whose results are out.
+  const currentIndex = published.findIndex((entry) => entry.id === id);
+  const nextElection = currentIndex >= 0 ? (published[currentIndex + 1] ?? null) : null;
 
   const totalVotes = rows.reduce((sum, row) => sum + Number(row.vote_count), 0);
   const topCount = rows.length ? Math.max(...rows.map((row) => Number(row.vote_count))) : 0;
@@ -99,6 +104,24 @@ export default function Results() {
             </div>
           )}
         </div>
+
+        {!loading && !error && nextElection && (
+          <div className="mt-10 flex flex-col items-start gap-4 rounded-[28px] bg-primary-container p-6 text-on-primary-container sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.1em] opacity-80">
+                Next published result
+              </p>
+              <h2 className="mt-1 text-2xl font-normal">{nextElection.title}</h2>
+            </div>
+            <Link
+              to={`/elections/${nextElection.id}/results`}
+              className={buttonClasses("cobalt", "lg")}
+            >
+              View results
+              <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
+            </Link>
+          </div>
+        )}
       </div>
     </AppShell>
   );
