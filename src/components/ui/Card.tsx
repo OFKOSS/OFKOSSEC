@@ -11,7 +11,7 @@ export function Card({ className, children, raised = false, ...props }: CardProp
   return (
     <div
       className={cn(
-        "rounded-2xl border border-outline-variant bg-surface-container-low",
+        "relative rounded-2xl border border-outline-variant bg-surface-container-low",
         raised && "shadow-elev-1",
         className,
       )}
