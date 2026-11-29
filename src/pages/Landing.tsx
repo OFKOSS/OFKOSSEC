@@ -35,7 +35,7 @@ export default function Landing() {
     if (live || published.length < 2) return;
     const timer = window.setInterval(() => {
       setResultIndex((index) => (index + 1) % published.length);
-    }, 6000);
+    }, 3000);
     return () => window.clearInterval(timer);
   }, [live, published.length]);
 
