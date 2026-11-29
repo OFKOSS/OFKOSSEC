@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   CalendarClock,
@@ -13,12 +14,29 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { buttonClasses } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
-import { useElections } from "@/hooks/useElections";
+import { useElections, fetchRemainingOpenElections } from "@/hooks/useElections";
 import { describeDeadline, pluralise } from "@/utils/format";
 
 export default function Landing() {
   const { elections, loading } = useElections();
   const live = elections.find((election) => election.status === "active") ?? null;
+  const [goingLive, setGoingLive] = useState(false);
+  const navigate = useNavigate();
+
+  // "See live elections" is a shortcut into the poll, not a link to the sheet:
+  // it steps past the ballot already featured above so it lands on the next
+  // live contest, then falls back to the featured ballot and finally to the
+  // full sheet when nothing is open.
+  const goToLiveElection = async () => {
+    if (goingLive) return;
+    setGoingLive(true);
+    const available = await fetchRemainingOpenElections(live?.id);
+    const target =
+      available[0] ?? live ?? elections.find((election) => election.status === "active") ?? null;
+    setGoingLive(false);
+    if (target) navigate(`/elections/${target.id}`);
+    else navigate("/elections");
+  };
 
   return (
     <AppShell>
@@ -58,10 +76,14 @@ export default function Landing() {
               className="mt-9 flex animate-fade-up flex-wrap items-center gap-4"
               style={{ animationDelay: "210ms" }}
             >
-              <Link to="/elections" className={buttonClasses("primary", "lg")}>
+              <button
+                type="button"
+                onClick={() => void goToLiveElection()}
+                className={buttonClasses("primary", "lg")}
+              >
                 <Vote className="h-4 w-4" strokeWidth={2.4} />
                 See live elections
-              </Link>
+              </button>
               <Link to="/login" className={buttonClasses("outline", "lg")}>
                 Sign in to vote
                 <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
