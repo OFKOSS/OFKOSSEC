@@ -25,6 +25,7 @@ import { ResultsTally, WinnerCallout } from "@/components/results/ResultsTally";
 import { nextPublishedElection, useElectionDetail, usePublishedElections, useResults, useTurnout } from "@/hooks/useElections";
 import { supabase } from "@/lib/supabase";
 import { downloadResultsCsv, downloadResultsXlsx } from "@/lib/spreadsheet";
+import { resultsPath } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 import { percent, pluralise } from "@/utils/format";
 import type { Election } from "@/types";
@@ -282,7 +283,7 @@ export default function AdminResults() {
           </Button>
 
           <Link
-            to={`/elections/${election.id}/results`}
+            to={resultsPath(election)}
             className={buttonClasses("ghost", "md", "border border-outline-variant ml-auto")}
           >
             View public page

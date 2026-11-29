@@ -4,11 +4,50 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>OFKOSSEC — SHS Student Council &amp; Prefect Elections</title>
     <meta
       name="description"
-      content="OFKOSSEC — secure student council and prefect elections for Senior High School students."
+      content="OFKOSSEC runs student council and prefect elections for Senior High Schools: verified student accounts, one secret ballot each, and published results your whole school can check."
     />
-    <title>OFKOSSEC · SHS Student Elections</title>
+    <meta name="author" content="Silas (@silas1h)" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://ofkossec.gt.tc/" />
+
+    <!-- Google Search Console: paste the verification meta tag for your Google
+         account on the line below, then push. Leave it empty until then. -->
+
+    <!-- Open Graph (Facebook, WhatsApp, LinkedIn) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OFKOSSEC" />
+    <meta property="og:title" content="OFKOSSEC — SHS Student Council &amp; Prefect Elections" />
+    <meta
+      property="og:description"
+      content="Verified student accounts, one secret ballot each, and published results your whole school can check."
+    />
+    <meta property="og:url" content="https://ofkossec.gt.tc/" />
+    <meta property="og:image" content="https://ofkossec.gt.tc/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="OFKOSSEC wordmark over a dark background: secure student council and prefect elections for Senior High Schools."
+    />
+
+    <!-- X / Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OFKOSSEC — SHS Student Council &amp; Prefect Elections" />
+    <meta
+      name="twitter:description"
+      content="Verified student accounts, one secret ballot each, and published results your whole school can check."
+    />
+    <meta name="twitter:image" content="https://ofkossec.gt.tc/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="OFKOSSEC wordmark over a dark background: secure student council and prefect elections for Senior High Schools."
+    />
+
     <meta name="theme-color" content="#141218" />
     <script>
       // Apply the stored colour scheme before first paint so the app never flashes.
@@ -26,12 +65,70 @@
         if (meta) meta.setAttribute("content", dark ? "#141218" : "#BAD91C");
       })();
     </script>
+
+    <!-- Structured data: the organisation behind the site and the site itself,
+         so search engines can connect "OFKOSSEC" to a real entity. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://ofkossec.gt.tc/#organization",
+            "name": "OFKOSSEC",
+            "alternateName": "OFKOSS Electoral Commission",
+            "url": "https://ofkossec.gt.tc/",
+            "description": "OFKOSSEC runs secure student council and prefect elections for Senior High Schools.",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://ofkossec.gt.tc/og-image.jpg",
+              "width": 1200,
+              "height": 630
+            },
+            "founder": {
+              "@type": "Person",
+              "name": "Silas",
+              "sameAs": "https://facebook.com/Silas1h"
+            },
+            "sameAs": ["https://facebook.com/Silas1h"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://ofkossec.gt.tc/#website",
+            "url": "https://ofkossec.gt.tc/",
+            "name": "OFKOSSEC",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://ofkossec.gt.tc/#organization" }
+          }
+        ]
+      }
+    </script>
+
+    <!-- Fonts: preconnected and loaded without blocking the first paint. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Roboto+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
     />
+    <link
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Roboto+Mono:wght@400;500&display=swap"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Roboto+Mono:wght@400;500&display=swap"
+      />
+    </noscript>
+
+    <!-- Election data is fetched from Supabase as soon as the app boots. -->
+    <link rel="preconnect" href="https://twzuejphwjtxftrwnmqh.supabase.co" crossorigin />
+    <link rel="dns-prefetch" href="https://twzuejphwjtxftrwnmqh.supabase.co" />
+
     <script type="module">
       if (import.meta.hot?.on) {
         import.meta.hot.on('vite:error', (error) => {

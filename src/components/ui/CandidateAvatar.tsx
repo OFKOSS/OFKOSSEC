@@ -28,8 +28,9 @@ export function CandidateAvatar({ name, photoUrl, className, rounded = false }: 
       {showImage ? (
         <img
           src={photoUrl as string}
-          alt={name}
+          alt={`Portrait of ${name}`}
           loading="lazy"
+          decoding="async"
           onError={() => setFailed(true)}
           className="h-full w-full object-cover"
         />

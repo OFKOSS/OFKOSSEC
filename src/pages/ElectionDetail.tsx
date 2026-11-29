@@ -21,6 +21,9 @@ import { StatusChip } from "@/components/ui/StatusChip";
 import { CandidateCard } from "@/components/ballot/CandidateCard";
 import { BallotBar } from "@/components/ballot/BallotBar";
 import { useElectionDetail, fetchRemainingOpenElections, markElectionSkipped } from "@/hooks/useElections";
+import { useSeo } from "@/hooks/useSeo";
+import { breadcrumbs } from "@/lib/seo";
+import { electionPath, resultsPath } from "@/lib/slug";
 import { useAuthStore, useIsAdmin } from "@/store/authStore";
 import { supabase } from "@/lib/supabase";
 import { describeDeadline, formatDateTime, pluralise } from "@/utils/format";
@@ -95,6 +98,27 @@ export default function ElectionDetail() {
   // access, so they can still preview every ballot.
   const blocked = Boolean(session) && !isAdmin && isLive && registerKnown && !eligible;
 
+  // The ballot's own title, description and canonical URL, set once it loads so
+  // an election shared by slug (or old id) still points at its clean address.
+  useSeo({
+    title: election ? `${election.title} — Vote | OFKOSSEC` : undefined,
+    description: election
+      ? election.description?.trim() ||
+        `Cast one secret ballot in ${election.title}${
+          election.position ? ` (${election.position})` : ""
+        } on OFKOSSEC — verified student accounts, results published for the whole school.`
+      : undefined,
+    path: election ? electionPath(election) : undefined,
+    graph: election
+      ? [
+          breadcrumbs([
+            { name: "Elections", path: "/elections" },
+            { name: election.title, path: electionPath(election) },
+          ]),
+        ]
+      : null,
+  });
+
   useEffect(() => {
     setSelectedId(null);
     setJustVoted(false);
@@ -109,7 +133,7 @@ export default function ElectionDetail() {
   // election they have not voted in yet, until every one has been cast.
   useEffect(() => {
     if (!justVoted || findingNext) return;
-    const target = nextElection ? `/elections/${nextElection.id}` : "/elections";
+    const target = nextElection ? electionPath(nextElection) : "/elections";
     const timer = window.setTimeout(() => navigate(target, { replace: true }), 2000);
     return () => window.clearTimeout(timer);
   }, [justVoted, findingNext, nextElection, navigate]);
@@ -124,7 +148,7 @@ export default function ElectionDetail() {
       const remaining = await fetchRemainingOpenElections(id);
       if (cancelled) return;
       const target = remaining[0];
-      navigate(target ? `/elections/${target.id}` : "/elections", { replace: true });
+      navigate(target ? electionPath(target) : "/elections", { replace: true });
     })();
     return () => {
       cancelled = true;
@@ -206,7 +230,7 @@ export default function ElectionDetail() {
     const remaining = await fetchRemainingOpenElections(election.id);
     const target = remaining[0];
     setSkipping(false);
-    navigate(target ? `/elections/${target.id}` : "/elections", { replace: true });
+    navigate(target ? electionPath(target) : "/elections", { replace: true });
   };
 
   if (loading) {
@@ -341,7 +365,7 @@ export default function ElectionDetail() {
                   there now.
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <Button onClick={() => navigate(`/elections/${nextElection.id}`, { replace: true })}>
+                  <Button onClick={() => navigate(electionPath(nextElection), { replace: true })}>
                     Vote in {nextElection.title}
                     <ArrowRight className="h-4 w-4" strokeWidth={2.6} />
                   </Button>
@@ -468,7 +492,7 @@ export default function ElectionDetail() {
                 See the full tally for this election.
               </p>
             </div>
-            <Link to={`/elections/${election.id}/results`} className={buttonClasses("cobalt", "lg")}>
+            <Link to={resultsPath(election)} className={buttonClasses("cobalt", "lg")}>
               <BarChart3 className="h-4 w-4" strokeWidth={2.4} />
               View results
             </Link>
@@ -494,7 +518,7 @@ export default function ElectionDetail() {
         onCastVote={() => setConfirmOpen(true)}
         onSkip={() => void skipElection()}
         onSignIn={() =>
-          navigate("/login", { state: { from: `/elections/${election.id}` } })
+          navigate("/login", { state: { from: electionPath(election) } })
         }
       />
 

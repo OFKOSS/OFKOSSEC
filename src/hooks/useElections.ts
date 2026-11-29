@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { isUuid, slugify } from "@/lib/slug";
 import { useAuthStore } from "@/store/authStore";
 import type { Candidate, Election, ElectionResultRow, ElectionSummary, Gender, Turnout } from "@/types";
 
@@ -208,13 +209,61 @@ const EMPTY_DETAIL: ElectionDetailState = {
   error: null,
 };
 
+/**
+ * Election URLs carry a readable slug, but links written before slugs existed
+ * still carry an id, and both have to work. A slug is matched against the
+ * election titles once and then treated exactly like an id.
+ */
+function useResolvedElectionId(param: string | undefined) {
+  const [resolved, setResolved] = useState(() =>
+    isUuid(param ?? "")
+      ? { id: param, resolving: false }
+      : { id: undefined as string | undefined, resolving: Boolean(param) },
+  );
+
+  useEffect(() => {
+    if (!param) {
+      setResolved({ id: undefined, resolving: false });
+      return;
+    }
+    if (isUuid(param)) {
+      setResolved({ id: param, resolving: false });
+      return;
+    }
+
+    let active = true;
+    setResolved({ id: undefined, resolving: true });
+
+    void supabase
+      .from("elections")
+      .select("id, title")
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) console.error("Could not read the election in this link", error.message);
+        const match = (data ?? []).find((row) => slugify(String(row.title)) === param);
+        setResolved({ id: (match?.id as string | undefined) ?? undefined, resolving: false });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [param]);
+
+  return resolved;
+}
+
 /** A single election plus its candidates and the caller's ballot state. */
 export function useElectionDetail(electionId: string | undefined) {
   const userId = useAuthStore((state) => state.session?.user.id ?? null);
+  const { id: resolvedId, resolving } = useResolvedElectionId(electionId);
   const [state, setState] = useState<ElectionDetailState>(EMPTY_DETAIL);
 
   const load = useCallback(async () => {
-    if (!electionId) {
+    // While a slug is still being matched, there is no id to read yet — stay loading
+    // rather than flashing "missing election" at a perfectly good URL.
+    if (resolving) return;
+
+    if (!resolvedId) {
       setState({ ...EMPTY_DETAIL, loading: false, error: "Missing election" });
       return;
     }
@@ -227,7 +276,7 @@ export function useElectionDetail(electionId: string | undefined) {
       ? supabase
           .from("ballot_receipts")
           .select("election_id")
-          .eq("election_id", electionId)
+          .eq("election_id", resolvedId)
           .eq("voter_id", userId)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null } as { data: null; error: null });
@@ -235,12 +284,12 @@ export function useElectionDetail(electionId: string | undefined) {
     // Separate from the receipt: the receipt says a ballot exists, this says
     // what it holds — and it only ever answers for the caller.
     const ballotPromise = userId
-      ? supabase.rpc("get_my_ballot", { p_election_id: electionId })
+      ? supabase.rpc("get_my_ballot", { p_election_id: resolvedId })
       : Promise.resolve({ data: null, error: null });
 
     const [electionRes, candidatesRes, receiptRes, ballotRes] = await Promise.all([
-      supabase.from("elections").select("*").eq("id", electionId).maybeSingle(),
-      supabase.from("candidates").select("*").eq("election_id", electionId).order("sort_order"),
+      supabase.from("elections").select("*").eq("id", resolvedId).maybeSingle(),
+      supabase.from("candidates").select("*").eq("election_id", resolvedId).order("sort_order"),
       receiptPromise,
       ballotPromise,
     ]);
@@ -266,7 +315,7 @@ export function useElectionDetail(electionId: string | undefined) {
       loading: false,
       error: null,
     });
-  }, [electionId, userId]);
+  }, [resolvedId, resolving, userId]);
 
   useEffect(() => {
     void load();
@@ -277,12 +326,15 @@ export function useElectionDetail(electionId: string | undefined) {
 
 /** Published tally for an election (RPC enforces the publish gate). */
 export function useResults(electionId: string | undefined) {
+  const { id: resolvedId, resolving } = useResolvedElectionId(electionId);
   const [rows, setRows] = useState<ElectionResultRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!electionId) {
+    if (resolving) return;
+
+    if (!resolvedId) {
       setLoading(false);
       return;
     }
@@ -290,7 +342,7 @@ export function useResults(electionId: string | undefined) {
     setError(null);
 
     const { data, error: rpcError } = await supabase.rpc("get_election_results", {
-      p_election_id: electionId,
+      p_election_id: resolvedId,
     });
 
     if (rpcError) {
@@ -300,7 +352,7 @@ export function useResults(electionId: string | undefined) {
       setRows((data as ElectionResultRow[]) ?? []);
     }
     setLoading(false);
-  }, [electionId]);
+  }, [resolvedId, resolving]);
 
   useEffect(() => {
     void load();

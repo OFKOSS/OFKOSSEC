@@ -6,6 +6,9 @@ import { Alert, EmptyState, PageLoader } from "@/components/ui/Feedback";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { ResultsTally, WinnerCallout } from "@/components/results/ResultsTally";
 import { nextPublishedElection, useElectionDetail, usePublishedElections, useResults } from "@/hooks/useElections";
+import { useSeo } from "@/hooks/useSeo";
+import { breadcrumbs } from "@/lib/seo";
+import { electionPath, resultsPath } from "@/lib/slug";
 import { pluralise } from "@/utils/format";
 
 export default function Results() {
@@ -18,6 +21,27 @@ export default function Results() {
   // can walk every published result and come back round to the newest one.
   const nextElection = nextPublishedElection(published, id);
 
+  // The tally is only known once the election has loaded, so its share card and
+  // canonical URL are set here rather than in the static route table.
+  useSeo({
+    title: election ? `${election.title} — Results | OFKOSSEC` : undefined,
+    description: election
+      ? `Official published tally for ${election.title}${
+          election.position ? ` (${election.position})` : ""
+        } on OFKOSSEC — every ballot counted, results open to the whole school.`
+      : undefined,
+    path: election ? resultsPath(election) : undefined,
+    graph: election
+      ? [
+          breadcrumbs([
+            { name: "Elections", path: "/elections" },
+            { name: election.title, path: electionPath(election) },
+            { name: "Results", path: resultsPath(election) },
+          ]),
+        ]
+      : null,
+  });
+
   const totalVotes = rows.reduce((sum, row) => sum + Number(row.vote_count), 0);
   const topCount = rows.length ? Math.max(...rows.map((row) => Number(row.vote_count))) : 0;
   const leaders = rows.filter((row) => Number(row.vote_count) === topCount && topCount > 0);
@@ -27,7 +51,7 @@ export default function Results() {
     <AppShell>
       <div className="container max-w-4xl px-4 py-8 sm:px-6 lg:py-12">
         <Link
-          to={id ? `/elections/${id}` : "/elections"}
+          to={election ? electionPath(election) : id ? `/elections/${id}` : "/elections"}
           className="inline-flex items-center gap-2 text-[13px] font-medium text-on-surface-variant transition-colors hover:text-on-surface"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2.2} />
@@ -65,7 +89,10 @@ export default function Results() {
                 description="The Electoral Officer has not published the results for this election yet. Check back after voting closes."
                 action={
                   <div className="flex flex-wrap justify-center gap-3">
-                    <Link to={id ? `/elections/${id}` : "/elections"} className={buttonClasses("outline", "md")}>
+                    <Link
+                      to={election ? electionPath(election) : id ? `/elections/${id}` : "/elections"}
+                      className={buttonClasses("outline", "md")}
+                    >
                       Back to ballot
                     </Link>
                     <button type="button" onClick={() => void reload()} className={buttonClasses("ghost", "md")}>
@@ -114,7 +141,7 @@ export default function Results() {
               <h2 className="mt-1 text-2xl font-normal">{nextElection.title}</h2>
             </div>
             <Link
-              to={`/elections/${nextElection.id}/results`}
+              to={resultsPath(nextElection)}
               className={buttonClasses("cobalt", "lg")}
             >
               View results

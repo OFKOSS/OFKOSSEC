@@ -26,6 +26,7 @@ import { Modal } from "@/components/ui/Modal";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { StatTile } from "@/components/admin/StatTile";
 import { supabase } from "@/lib/supabase";
+import { electionPath } from "@/lib/slug";
 import {
   downloadResultsSummaryXlsx,
   printResultsSummary,
@@ -493,7 +494,7 @@ export default function AdminDashboard() {
                     )}
 
                     <Link
-                      to={`/elections/${election.id}`}
+                      to={electionPath(election)}
                       className={buttonClasses("ghost", "sm", "border border-outline-variant ml-auto")}
                     >
                       Preview ballot

@@ -18,6 +18,7 @@ import { EmptyState, PageLoader } from "@/components/ui/Feedback";
 import { RoleChip, StatusChip } from "@/components/ui/StatusChip";
 import { useAuthStore, useIsAdmin } from "@/store/authStore";
 import { useVotingHistory } from "@/hooks/useElections";
+import { electionPath, resultsPath } from "@/lib/slug";
 import { formatDate, initials } from "@/utils/format";
 
 export default function Profile() {
@@ -163,7 +164,7 @@ export default function Profile() {
                       <StatusChip status={election.status} resultsPublic={election.results_public} />
                       {canChange && (
                         <Link
-                          to={`/elections/${election.id}?edit=1`}
+                          to={`${electionPath(election)}?edit=1`}
                           className={buttonClasses("outline", "sm")}
                         >
                           <Pencil className="h-3.5 w-3.5" strokeWidth={2.4} />
@@ -172,7 +173,7 @@ export default function Profile() {
                       )}
                       {election.status !== "active" && election.results_public && (
                         <Link
-                          to={`/elections/${election.id}/results`}
+                          to={resultsPath(election)}
                           className={buttonClasses("outline", "sm")}
                         >
                           Results

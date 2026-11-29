@@ -12,6 +12,7 @@ import {
   useElections,
 } from "@/hooks/useElections";
 import { useAuthStore, useIsAdmin } from "@/store/authStore";
+import { electionPath } from "@/lib/slug";
 import { cn } from "@/lib/utils";
 import type { ElectionStatus, ElectionSummary, Gender } from "@/types";
 
@@ -71,7 +72,7 @@ export default function Elections() {
     const target =
       available[0] ?? elections.find((election) => election.status === "active") ?? null;
     setGoingLive(false);
-    if (target) navigate(`/elections/${target.id}`);
+    if (target) navigate(electionPath(target));
     else setFilter("active");
   };
 

@@ -15,6 +15,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { buttonClasses } from "@/components/ui/Button";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { useElections, fetchRemainingOpenElections } from "@/hooks/useElections";
+import { electionPath, resultsPath } from "@/lib/slug";
 import { describeDeadline, pluralise } from "@/utils/format";
 
 export default function Landing() {
@@ -52,7 +53,7 @@ export default function Landing() {
     const target =
       available[0] ?? live ?? elections.find((election) => election.status === "active") ?? null;
     setGoingLive(false);
-    if (target) navigate(`/elections/${target.id}`);
+    if (target) navigate(electionPath(target));
     else navigate("/elections");
   };
 
@@ -136,7 +137,7 @@ export default function Landing() {
               <div className="h-72 w-full max-w-sm animate-pulse rounded-[28px] bg-surface-container-high" />
             ) : live ? (
               <Link
-                to={`/elections/${live.id}`}
+                to={electionPath(live)}
                 className="group relative w-full max-w-sm animate-fade-up"
                 style={{ animationDelay: "180ms" }}
               >
@@ -184,7 +185,7 @@ export default function Landing() {
             ) : featuredResult ? (
               <Link
                 key={featuredResult.id}
-                to={`/elections/${featuredResult.id}/results`}
+                to={resultsPath(featuredResult)}
                 className="group relative w-full max-w-sm animate-fade-up"
               >
                 <div className="overflow-hidden rounded-[28px] bg-surface-container-low shadow-elev-2 transition-shadow duration-200 group-hover:shadow-elev-3">

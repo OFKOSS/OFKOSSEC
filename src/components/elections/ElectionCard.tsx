@@ -3,6 +3,7 @@ import { ArrowRight, CalendarClock, CheckCircle2, Home, Users } from "lucide-rea
 import { Card } from "@/components/ui/Card";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { describeDeadline, pluralise } from "@/utils/format";
+import { electionPath } from "@/lib/slug";
 import type { ElectionSummary } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -25,11 +26,11 @@ export function ElectionCard({ election }: { election: ElectionSummary }) {
           <StatusChip status={election.status} resultsPublic={election.results_public} />
         </div>
 
-        <h3 className="mt-3 text-2xl font-normal leading-tight text-on-surface">
-          <Link to={`/elections/${election.id}`} className="after:absolute after:inset-0">
+        <h2 className="mt-3 text-2xl font-normal leading-tight text-on-surface">
+          <Link to={electionPath(election)} className="after:absolute after:inset-0">
             {election.title}
           </Link>
-        </h3>
+        </h2>
 
         {election.description && (
           <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-on-surface-variant">{election.description}</p>

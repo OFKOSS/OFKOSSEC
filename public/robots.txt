@@ -1,0 +1,14 @@
+# OFKOSSEC — https://ofkossec.gt.tc
+# Public election pages are open to every crawler; the signed-in and officer
+# screens carry no content worth indexing and are already marked noindex.
+
+User-agent: *
+Allow: /
+
+Disallow: /login
+Disallow: /officer/login
+Disallow: /profile
+Disallow: /admin
+Disallow: /admin/
+
+Sitemap: https://ofkossec.gt.tc/sitemap.xml

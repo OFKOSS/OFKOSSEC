@@ -5,7 +5,15 @@
   RewriteEngine On
   RewriteBase /
 
-  # Let real files and directories through untouched.
+  # One origin only: every request is forced onto HTTPS at the canonical host,
+  # so http://, www. and any alternate hostname all collapse to a single
+  # address and search engines never see two copies of a page.
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} !^ofkossec\.gt\.tc$ [NC]
+  RewriteRule ^ https://ofkossec.gt.tc%{REQUEST_URI} [R=301,L]
+
+  # Let real files and directories through untouched — this is what serves
+  # robots.txt, sitemap.xml and og-image.jpg instead of the app shell.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
@@ -14,10 +22,21 @@
   RewriteRule ^ index.html [L]
 </IfModule>
 
-# Never cache the HTML shell, so a new upload shows up immediately.
 <IfModule mod_headers.c>
+  # Never cache the HTML shell, so a new upload shows up immediately.
   <FilesMatch "index\.html$">
     Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+
+  # Vite gives every bundle a content hash, so a given name never changes and
+  # can be cached for a year. Static art (og image, favicon) is cached too.
+  <FilesMatch "\.(?:js|css|woff2?|ttf|otf|svg|png|jpe?g|webp|avif|ico)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # Crawl files are re-read at most once a day.
+  <FilesMatch "(?:robots\.txt|sitemap\.xml)$">
+    Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
 
   # Security headers. script-src keeps 'unsafe-inline' because the app shell
