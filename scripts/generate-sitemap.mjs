@@ -37,11 +37,20 @@ function loadEnv(file) {
   }
 }
 
+/** The day this sitemap was written, used as the lastmod for static pages. */
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
+
+/** A Supabase timestamp as a W3C date, or the build date when unusable. */
+function lastmod(value) {
+  const date = typeof value === "string" ? value.slice(0, 10) : "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : BUILD_DATE;
+}
+
 /** Public URLs that always exist, whatever the data says. */
 function staticEntries() {
   return [
-    { loc: `${SITE_URL}/`, changefreq: "daily", priority: "1.0" },
-    { loc: `${SITE_URL}/elections`, changefreq: "daily", priority: "0.8" },
+    { loc: `${SITE_URL}/`, changefreq: "daily", priority: "1.0", lastmod: BUILD_DATE },
+    { loc: `${SITE_URL}/elections`, changefreq: "daily", priority: "0.8", lastmod: BUILD_DATE },
   ];
 }
 
@@ -51,7 +60,7 @@ async function electionEntries() {
   const key = process.env.VITE_SUPABASE_ANON_KEY;
   if (!url || !key) return [];
 
-  const query = `${url}/rest/v1/elections?select=title,status,results_public&status=in.(active,closed)&order=created_at.desc`;
+  const query = `${url}/rest/v1/elections?select=title,status,results_public,created_at&status=in.(active,closed)&order=created_at.desc`;
   const response = await fetch(query, {
     headers: { apikey: key, Authorization: `Bearer ${key}` },
     signal: AbortSignal.timeout(8000),
@@ -65,10 +74,18 @@ async function electionEntries() {
     const slug = slugify(row.title);
     if (!slug || seen.has(slug)) continue;
     seen.add(slug);
+    const modified = lastmod(row.created_at);
     entries.push(
-      { loc: `${SITE_URL}/elections/${slug}`, changefreq: "weekly", priority: "0.7" },
+      { loc: `${SITE_URL}/elections/${slug}`, changefreq: "weekly", priority: "0.7", lastmod: modified },
       ...(row.results_public
-        ? [{ loc: `${SITE_URL}/elections/${slug}/results`, changefreq: "weekly", priority: "0.6" }]
+        ? [
+            {
+              loc: `${SITE_URL}/elections/${slug}/results`,
+              changefreq: "weekly",
+              priority: "0.6",
+              lastmod: modified,
+            },
+          ]
         : []),
     );
   }
@@ -78,8 +95,8 @@ async function electionEntries() {
 function render(entries) {
   const body = entries
     .map(
-      ({ loc, changefreq, priority }) =>
-        `  <url>\n    <loc>${loc}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
+      ({ loc, changefreq, priority, lastmod: modified }) =>
+        `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${modified}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`,
     )
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;

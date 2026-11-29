@@ -1,6 +1,19 @@
 # OFKOSSEC — SPA routing for Apache hosts (InfinityFree).
 # Vercel ignores this file; it uses vercel.json instead.
 
+# Serve the web app manifest with its proper type; older Apache builds do not
+# know .webmanifest and would otherwise hand browsers application/octet-stream.
+AddType application/manifest+json .webmanifest
+
+<IfModule mod_dir.c>
+  # Prerendered routes are stored as <path>/index.html. Left to itself, mod_dir
+  # answers the extensionless URL with a 301 to the slash form before the
+  # rewrite below can serve that file, so one page would live at two URLs and
+  # the canonical link would disagree with the address bar. The rewrite does the
+  # index lookup instead, keeping every URL exactly as written.
+  DirectorySlash Off
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
@@ -12,10 +25,13 @@
   RewriteCond %{HTTP_HOST} !^ofkossec\.gt\.tc$ [NC]
   RewriteRule ^ https://ofkossec.gt.tc%{REQUEST_URI} [R=301,L]
 
-  # Let real files and directories through untouched — this is what serves
-  # robots.txt, sitemap.xml and og-image.jpg instead of the app shell.
-  RewriteCond %{REQUEST_FILENAME} -f [OR]
-  RewriteCond %{REQUEST_FILENAME} -d
+  # A prerendered route: hand back <path>/index.html for the extensionless URL.
+  RewriteCond %{REQUEST_FILENAME}/index.html -f
+  RewriteRule ^(.*[^/])$ /$1/index.html [L]
+
+  # Real files pass through untouched — this is what serves robots.txt,
+  # sitemap.xml, og-image.jpg and the hashed bundles instead of the app shell.
+  RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
 
   # Everything else is a client-side route -> serve the app shell.
