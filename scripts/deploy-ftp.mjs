@@ -23,6 +23,22 @@ function walk(dir) {
   });
 }
 
+/**
+ * True for the raster image formats this host re-encodes as it stores them.
+ * Detected from the bytes rather than the file name, so a mismatch on anything
+ * that really is an image is expected while a mismatch on anything else is not.
+ */
+function isRasterImage(path) {
+  const head = readFileSync(path).subarray(0, 12);
+  const hex = head.toString("hex");
+  return (
+    hex.startsWith("ffd8ff") ||
+    hex.startsWith("89504e47") ||
+    hex.startsWith("47494638") ||
+    (head.toString("ascii", 0, 4) === "RIFF" && head.toString("ascii", 8, 12) === "WEBP")
+  );
+}
+
 function loadEnv() {
   const file = resolve(root, ".env.deploy.local");
   if (!existsSync(file)) return;
@@ -76,16 +92,24 @@ try {
     await client.uploadFromDir(localDir, remoteDir);
 
     // Read every file back and compare byte counts, so a truncated transfer
-    // can never be mistaken for a successful deploy.
+    // can never be mistaken for a successful deploy. Raster images are the one
+    // exception: this host re-encodes them on the way in (the same bytes posted
+    // as .dat come back untouched, but as .jpg they come back a different size),
+    // so for an image the pass condition is that it arrived, not that its size
+    // is unchanged.
     const files = walk(localDir);
     const mismatches = [];
+    const reencoded = [];
     for (const localPath of files) {
       const rel = relative(localDir, localPath).split(sep).join("/");
-      const remoteSize = await client.size(`${remoteDir}/${rel}`);
+      const remoteSize = await client.size(`${remoteDir}/${rel}`).catch(() => null);
       const localSize = statSync(localPath).size;
-      if (remoteSize !== localSize) {
-        mismatches.push(`${rel}: local ${localSize} vs remote ${remoteSize}`);
+      if (remoteSize === localSize) continue;
+      if (remoteSize && isRasterImage(localPath)) {
+        reencoded.push(`${rel}: ${localSize} -> ${remoteSize}`);
+        continue;
       }
+      mismatches.push(`${rel}: local ${localSize} vs remote ${remoteSize ?? "missing"}`);
     }
 
     if (mismatches.length) {
@@ -94,6 +118,9 @@ try {
       process.exitCode = 1;
     } else {
       console.log(`Upload complete. Verified ${files.length} files match.`);
+    }
+    for (const line of reencoded) {
+      console.log(`  note: host re-encoded ${line}`);
     }
   }
 

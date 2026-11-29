@@ -44,6 +44,10 @@ export default function ElectionDetail() {
   const profileHouse = profile?.house ?? null;
   const isAdmin = useIsAdmin();
 
+  // The URL carries a slug, so anything that has to match this election against
+  // a list of elections (which are keyed by id) uses the resolved id instead.
+  const electionId = election?.id;
+
   // "My ballot" links here with ?edit=1 to say "open this ballot for changing".
   const wantsEdit = searchParams.get("edit") === "1";
 
@@ -141,11 +145,14 @@ export default function ElectionDetail() {
   // Reached a ballot this student may not vote in, by gender or by house (for
   // example by an old link): send them straight on to the next one they can vote
   // in, so a restricted contest is never put in front of a student it excludes.
+  // The exclusion list is matched on ids, so this must pass the resolved id: the
+  // URL carries a slug, and handing that over failed to exclude this very
+  // election and left the student sitting on the ballot that blocked them.
   useEffect(() => {
-    if (!blocked || !id) return;
+    if (!blocked || !electionId) return;
     let cancelled = false;
     void (async () => {
-      const remaining = await fetchRemainingOpenElections(id);
+      const remaining = await fetchRemainingOpenElections(electionId);
       if (cancelled) return;
       const target = remaining[0];
       navigate(target ? electionPath(target) : "/elections", { replace: true });
@@ -153,7 +160,7 @@ export default function ElectionDetail() {
     return () => {
       cancelled = true;
     };
-  }, [blocked, id, navigate]);
+  }, [blocked, electionId, navigate]);
 
   const castVote = async () => {
     if (!election || !selectedId || !userId || !eligible) return;

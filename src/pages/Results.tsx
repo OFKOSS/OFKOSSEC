@@ -19,7 +19,11 @@ export default function Results() {
 
   // Step on through the published tallies, cycling the whole set so the student
   // can walk every published result and come back round to the newest one.
-  const nextElection = nextPublishedElection(published, id);
+  // The URL holds a slug rather than an id, so the current election is only
+  // matchable once the detail hook has resolved it: matching on the raw param
+  // always missed and fell back to the newest tally, which made that one link
+  // to itself.
+  const nextElection = nextPublishedElection(published, election?.id);
 
   // The tally is only known once the election has loaded, so its share card and
   // canonical URL are set here rather than in the static route table.
@@ -132,7 +136,7 @@ export default function Results() {
           )}
         </div>
 
-        {!loading && !error && nextElection && (
+        {election && !loading && !error && nextElection && (
           <div className="mt-10 flex flex-col items-start gap-4 rounded-[28px] bg-primary-container p-6 text-on-primary-container sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.1em] opacity-80">
