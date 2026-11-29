@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  ArrowRight,
   BarChart3,
   CheckCircle2,
   Download,
@@ -21,7 +22,7 @@ import { Alert, EmptyState, PageLoader } from "@/components/ui/Feedback";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { StatTile } from "@/components/admin/StatTile";
 import { ResultsTally, WinnerCallout } from "@/components/results/ResultsTally";
-import { useElectionDetail, useResults, useTurnout } from "@/hooks/useElections";
+import { useElectionDetail, usePublishedElections, useResults, useTurnout } from "@/hooks/useElections";
 import { supabase } from "@/lib/supabase";
 import { downloadResultsCsv, downloadResultsXlsx } from "@/lib/spreadsheet";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,14 @@ export default function AdminResults() {
   const { election: loadedElection, loading: electionLoading } = useElectionDetail(id);
   const { rows, loading, error, reload } = useResults(id);
   const { turnout, reload: reloadTurnout } = useTurnout(id, true);
+  const { elections: published } = usePublishedElections();
+
+  // Step on through the published tallies: the next election whose results are
+  // out. An election whose results are still sealed is not in this list, so the
+  // walk starts from the newest published one instead of dead-ending.
+  const publishedIndex = published.findIndex((entry) => entry.id === id);
+  const nextPublished =
+    publishedIndex >= 0 ? (published[publishedIndex + 1] ?? null) : (published[0] ?? null);
 
   const [election, setElection] = useState<Election | null>(null);
   const [busy, setBusy] = useState(false);
@@ -340,6 +349,24 @@ export default function AdminResults() {
             </div>
           )}
         </section>
+
+        {!loading && !error && nextPublished && (
+          <div className="mt-10 flex flex-col items-start gap-4 rounded-[28px] bg-primary-container p-6 text-on-primary-container sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.1em] opacity-80">
+                Next published result
+              </p>
+              <h2 className="mt-1 text-2xl font-normal">{nextPublished.title}</h2>
+            </div>
+            <Link
+              to={`/admin/elections/${nextPublished.id}/results`}
+              className={buttonClasses("cobalt", "lg")}
+            >
+              View results
+              <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
+            </Link>
+          </div>
+        )}
       </div>
     </AppShell>
   );

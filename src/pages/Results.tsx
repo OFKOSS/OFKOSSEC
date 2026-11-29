@@ -14,9 +14,12 @@ export default function Results() {
   const { rows, loading, error, reload } = useResults(id);
   const { elections: published } = usePublishedElections();
 
-  // Step on through the published tallies: the next election whose results are out.
+  // Step on through the published tallies: the next election whose results are
+  // out. An election whose results are still sealed is not in this list, so the
+  // walk starts from the newest published one instead of dead-ending.
   const currentIndex = published.findIndex((entry) => entry.id === id);
-  const nextElection = currentIndex >= 0 ? (published[currentIndex + 1] ?? null) : null;
+  const nextElection =
+    currentIndex >= 0 ? (published[currentIndex + 1] ?? null) : (published[0] ?? null);
 
   const totalVotes = rows.reduce((sum, row) => sum + Number(row.vote_count), 0);
   const topCount = rows.length ? Math.max(...rows.map((row) => Number(row.vote_count))) : 0;
