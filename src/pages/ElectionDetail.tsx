@@ -392,7 +392,7 @@ export default function ElectionDetail() {
           <div className="mt-8 flex flex-col items-start gap-4">
             <Alert tone="success">
               <span className="flex flex-col gap-1">
-                <span className="font-semibold">
+                <span className="font-bold">
                   {justChanged ? "Your new vote is saved." : "Your ballot has been cast."}
                 </span>
                 <span className="font-normal">

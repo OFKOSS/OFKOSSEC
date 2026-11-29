@@ -29,7 +29,7 @@ export function SiteFooter() {
           href="https://facebook.com/Silas1h"
           target="_blank"
           rel="noreferrer noopener"
-          className="font-semibold text-primary underline-offset-4 transition-colors hover:underline"
+          className="font-bold text-primary underline-offset-4 transition-colors hover:underline"
         >
           @silas1h
         </a>

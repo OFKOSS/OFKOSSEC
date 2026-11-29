@@ -184,7 +184,7 @@ export default function Elections() {
           <div className="mt-8">
             <Alert tone="success">
               <span className="flex flex-col gap-1">
-                <span className="font-semibold">You have voted in every open election.</span>
+                <span className="font-bold">You have voted in every open election.</span>
                 <span className="font-normal">
                   Nothing is left on your ballot sheet — new elections appear here as soon as your Electoral
                   Officer opens them. Your voting history is on the My ballot page.
